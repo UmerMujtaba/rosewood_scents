@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { createPublicClient } from "@/lib/supabase/server";
 import { ProductCard } from "@/components/product-card";
 import { Reveal } from "@/components/reveal";
@@ -79,15 +78,8 @@ export default async function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
-        <Image
-          src="https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=1600&q=80"
-          alt="Luxury perfume bottles on marble surface"
-          fill
-          className="object-cover"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-bark/60 via-bark/40 to-transparent" />
+      <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-gradient-to-br from-rosewood-900 via-rosewood-800 to-bark">
+        <div className="absolute inset-0 bg-gradient-to-r from-bark/80 via-bark/40 to-transparent" />
         <div className="relative z-10 text-left text-white px-4 max-w-4xl mx-auto ml-0 pl-8 md:pl-16">
           <Reveal>
             <p className="text-rosewood-200 text-sm font-semibold tracking-[0.3em] uppercase mb-6">
@@ -265,13 +257,8 @@ export default async function HomePage() {
       <section id="story" className="py-24 px-4">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
           <Reveal className="order-2 md:order-1">
-            <div className="relative aspect-square rounded-2xl overflow-hidden">
-              <Image
-                src="https://images.unsplash.com/photo-1541643600914-78b084683702?w=800&q=80"
-                alt="Perfume crafting"
-                fill
-                className="object-cover"
-              />
+            <div className="relative aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-rosewood-200 to-cream flex items-center justify-center">
+              <Beaker className="w-24 h-24 text-rosewood-400/40" />
             </div>
           </Reveal>
           <Reveal delay={200} className="order-1 md:order-2">
