@@ -16,19 +16,41 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "rosewood_cart";
 
+function validateCartData(data: unknown): LocalCartItem[] {
+  if (!Array.isArray(data)) return [];
+  return data.filter((item) => {
+    if (!item || typeof item !== "object") return false;
+    if (typeof item.perfume_id !== "number" || typeof item.quantity !== "number") return false;
+    if (item.quantity < 1) return false;
+    if (!item.perfume || typeof item.perfume !== "object") return false;
+    if (typeof item.perfume.id !== "number" || typeof item.perfume.price !== "number") return false;
+    return true;
+  });
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<LocalCartItem[]>([]);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) setItems(JSON.parse(stored));
-    } catch {}
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        const validated = validateCartData(parsed);
+        setItems(validated);
+      }
+    } catch {
+      // Ignore corrupt data
+    }
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+    if (hydrated) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+  }, [items, hydrated]);
 
   const addItem = useCallback((perfume: Perfume, quantity = 1) => {
     setItems((prev) => {

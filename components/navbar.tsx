@@ -16,32 +16,31 @@ export function Navbar() {
   const supabase = createClient();
 
   useEffect(() => {
+    async function getProfile(userId: string) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", userId)
+        .single();
+      setIsAdmin(data?.role === "admin");
+    }
+
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       setUser(user);
-      if (user) {
-        const { data } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .single();
-        setIsAdmin(data?.role === "admin");
-      }
+      if (user) await getProfile(user.id);
     });
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setUser(session?.user ?? null);
       if (session?.user) {
-        const { data } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", session.user.id)
-          .single();
-        setIsAdmin(data?.role === "admin");
+        await getProfile(session.user.id);
       } else {
         setIsAdmin(false);
       }
     });
+
     return () => subscription.unsubscribe();
-  }, []);
+  }, [supabase]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();

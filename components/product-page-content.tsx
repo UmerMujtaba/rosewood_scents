@@ -62,6 +62,11 @@ export function ProductPageContent({
   };
 
   const handleAddToCart = () => {
+    if (perfume.stock_quantity <= 0) return;
+    if (quantity > perfume.stock_quantity) {
+      setQuantity(perfume.stock_quantity);
+      return;
+    }
     addItem(perfume, quantity);
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
@@ -132,14 +137,16 @@ export function ProductPageContent({
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
               className="p-2.5 text-bark/60 hover:text-bark"
               aria-label="Decrease quantity"
+              disabled={perfume.stock_quantity <= 0}
             >
               <Minus className="w-4 h-4" />
             </button>
             <span className="px-4 text-sm font-semibold">{quantity}</span>
             <button
-              onClick={() => setQuantity(quantity + 1)}
-              className="p-2.5 text-bark/60 hover:text-bark"
+              onClick={() => setQuantity(Math.min(perfume.stock_quantity, quantity + 1))}
+              className="p-2.5 text-bark/60 hover:text-bark disabled:opacity-50"
               aria-label="Increase quantity"
+              disabled={quantity >= perfume.stock_quantity || perfume.stock_quantity <= 0}
             >
               <Plus className="w-4 h-4" />
             </button>
