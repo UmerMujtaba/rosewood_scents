@@ -82,7 +82,7 @@ export async function createProductAction(payload: unknown) {
 
     if (error) {
       const msg = error.code ?? "unknown";
-      if (msg === "42703" && error.message?.includes("image_urls")) {
+      if (error.message?.includes("image_urls")) {
         const legacy = { ...validatedPayload };
         delete (legacy as unknown as Record<string, unknown>).image_urls;
         const { data: d2, error: e2 } = await supabase
@@ -194,7 +194,7 @@ export async function updateProductAction(
 
     if (error) {
       const msg = error.code ?? "unknown";
-      if (msg === "42703" && error.message?.includes("image_urls")) {
+      if (error.message?.includes("image_urls")) {
         const legacy = { ...validatedPayload };
         delete (legacy as unknown as Record<string, unknown>).image_urls;
         const { data: d2, error: e2 } = await supabase
@@ -353,7 +353,7 @@ export async function getProductsAction() {
 
     if (error) {
       const msg = error.code ?? "unknown";
-      if (msg === "42703" && error.message?.includes("image_urls")) {
+      if (error.message?.includes("image_urls")) {
         const fallback =
           "id,name,slug,description,price,image_url,stock_quantity,is_featured,created_at";
         const { data: d2, error: e2 } = await supabase

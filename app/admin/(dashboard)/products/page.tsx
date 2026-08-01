@@ -283,7 +283,7 @@ export default function ProductsPage() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-semibold text-gray-200">Price (USD)</span>
+              <span className="text-sm font-semibold text-gray-200">Price (PKR)</span>
               <input
                 type="number"
                 step="0.01"

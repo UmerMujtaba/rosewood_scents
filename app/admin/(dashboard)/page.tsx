@@ -33,7 +33,7 @@ export default function DashboardPage() {
         const productsRes = await sb.from("perfumes").select("id");
         const allProducts = (productsRes.data ?? []) as any[];
 
-        const revenue = allOrdersData.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.total_amount, 0);
+        const revenue = allOrdersData.filter(o => o.status !== 'cancelled' && o.status !== 'pending').reduce((s, o) => s + o.total_amount, 0);
         const pending = allOrdersData.filter(o => o.status === "pending").length;
 
         setStats({

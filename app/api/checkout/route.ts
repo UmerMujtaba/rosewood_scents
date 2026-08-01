@@ -157,7 +157,7 @@ export async function POST(request: Request) {
           mode: "payment",
           line_items: orderItems.map((item) => ({
             price_data: {
-              currency: "usd",
+              currency: "pkr",
               product_data: { name: item.product_name },
               unit_amount: Math.round(item.unit_price * 100),
             },
