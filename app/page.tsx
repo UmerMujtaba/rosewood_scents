@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { createPublicClient } from "@/lib/supabase/server";
 import { ProductCard } from "@/components/product-card";
 import { Reveal } from "@/components/reveal";
@@ -78,40 +79,106 @@ export default async function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-gradient-to-br from-rosewood-900 via-rosewood-800 to-bark">
-        <div className="absolute inset-0 bg-gradient-to-r from-bark/80 via-bark/40 to-transparent" />
-        <div className="relative z-10 text-left text-white px-4 max-w-4xl mx-auto ml-0 pl-8 md:pl-16">
-          <Reveal>
-            <p className="text-rosewood-200 text-sm font-semibold tracking-[0.3em] uppercase mb-6">
-              Artisanal Fragrances
-            </p>
+      <section className="relative min-h-screen flex items-center overflow-hidden bg-white">
+        <div className="max-w-7xl mx-auto px-4 py-16 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
+          {/* Left: Text Content */}
+          <Reveal className="z-10">
+            <div className="text-left">
+              <p className="text-rosewood-600 text-sm font-semibold tracking-[0.3em] uppercase mb-6">
+                Artisanal Fragrances
+              </p>
+              <h1 className="font-serif text-5xl sm:text-6xl lg:text-6xl font-bold leading-tight text-bark mb-6">
+                Scent as an{" "}
+                <span className="italic text-rosewood-600">Experience</span>
+              </h1>
+              <p className="text-bark/70 text-lg sm:text-xl max-w-xl mb-10 leading-relaxed">
+                Discover a curated collection of artisanal fragrances, crafted with
+                the finest ingredients from around the world. Join thousands of
+                customers who have found their signature scent.
+              </p>
+              <div className="flex flex-col sm:flex-row items-start gap-4 mb-12">
+                <Link
+                  href="/shop"
+                  className="bg-rosewood-600 hover:bg-rosewood-700 text-white px-10 py-4 rounded-full font-semibold text-sm tracking-wide transition-colors"
+                >
+                  Explore Collection
+                </Link>
+                <Link
+                  href="#story"
+                  className="border-2 border-rosewood-200 hover:border-rosewood-600 text-bark hover:bg-rosewood-50 px-10 py-4 rounded-full font-semibold text-sm tracking-wide transition-colors"
+                >
+                  Our Story
+                </Link>
+              </div>
+              {/* Trust badges */}
+              <div className="flex flex-col gap-3 text-sm text-bark/60">
+                <div className="flex items-center gap-2">
+                  <span className="text-rosewood-600 font-semibold">✓</span>
+                  Premium natural ingredients
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-rosewood-600 font-semibold">✓</span>
+                  Trusted by 5,000+ customers
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-rosewood-600 font-semibold">✓</span>
+                  30-day satisfaction guarantee
+                </div>
+              </div>
+            </div>
           </Reveal>
-          <Reveal delay={100}>
-            <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-bold leading-tight mb-6">
-              Scent as an{" "}
-              <span className="italic text-rosewood-300">Experience</span>
-            </h1>
-          </Reveal>
-          <Reveal delay={200}>
-            <p className="text-white/75 text-lg sm:text-xl max-w-2xl mb-10 leading-relaxed">
-              Discover a curated collection of artisanal fragrances, crafted with
-              the finest ingredients from around the world. Elevate your presence.
-            </p>
-          </Reveal>
-          <Reveal delay={300}>
-            <div className="flex flex-col sm:flex-row items-start gap-4">
-              <Link
-                href="/shop"
-                className="bg-rosewood-600 hover:bg-rosewood-700 text-white px-10 py-4 rounded-full font-semibold text-sm tracking-wide transition-colors"
-              >
-                Explore Collection
-              </Link>
-              <Link
-                href="#story"
-                className="border border-white/40 hover:border-white/80 text-white px-10 py-4 rounded-full font-semibold text-sm tracking-wide transition-colors"
-              >
-                Our Story
-              </Link>
+
+          {/* Right: Visual Hero Grid */}
+          <Reveal delay={200} className="relative h-[500px] md:h-[600px]">
+            <div className="relative w-full h-full">
+              {/* Main Hero Image - Perfume Bottle */}
+              <div className="absolute top-0 right-0 w-2/3 h-2/3 rounded-3xl overflow-hidden shadow-2xl">
+                <Image
+                  src="https://images.unsplash.com/photo-1595945333044-3f4c6f301d43?w=500&q=80"
+                  alt="Premium Perfume Bottle"
+                  fill
+                  className="object-cover"
+                  priority
+                />
+              </div>
+
+              {/* Bottom Left - Customer Testimonial Card */}
+              <div className="absolute bottom-0 left-0 w-3/5 bg-white rounded-2xl shadow-lg p-6 border border-rosewood-50">
+                <div className="flex gap-3 mb-3">
+                  {[...Array(5)].map((_, i) => (
+                    <span key={i} className="text-rosewood-400 text-lg">
+                      ★
+                    </span>
+                  ))}
+                </div>
+                <p className="text-sm text-bark/70 mb-4 font-medium">
+                  "This fragrance has become my signature. The quality and longevity are unmatched."
+                </p>
+                <div className="flex items-center gap-3">
+                  <div className="relative w-10 h-10 rounded-full overflow-hidden bg-rosewood-100">
+                    <Image
+                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80"
+                      alt="Customer"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="text-sm">
+                    <p className="font-semibold text-bark">Emma</p>
+                    <p className="text-bark/50 text-xs">Verified Buyer</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Top Right Corner - Small Product Image */}
+              <div className="absolute -top-4 -right-4 w-32 h-40 bg-cream rounded-xl overflow-hidden shadow-md border-4 border-white">
+                <Image
+                  src="https://images.unsplash.com/photo-1559056199-641a0ac8b3f7?w=200&q=80"
+                  alt="Perfume Luxury"
+                  fill
+                  className="object-cover"
+                />
+              </div>
             </div>
           </Reveal>
         </div>
@@ -119,7 +186,7 @@ export default async function HomePage() {
         {/* Scroll indicator */}
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 animate-bounce">
           <svg
-            className="w-6 h-6 text-white/60"
+            className="w-6 h-6 text-rosewood-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
