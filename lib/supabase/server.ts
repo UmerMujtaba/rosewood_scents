@@ -25,6 +25,12 @@ export async function createClient() {
   });
 }
 
+export async function createPublicClient() {
+  return createSupabaseClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 export async function createServiceClient() {
   if (!SUPABASE_SERVICE_KEY) {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set. This is required for admin operations.");

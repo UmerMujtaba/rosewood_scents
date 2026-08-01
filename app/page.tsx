@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import { ProductCard } from "@/components/product-card";
 import { Reveal } from "@/components/reveal";
 import { NewsletterForm } from "@/components/newsletter-form";
@@ -11,7 +11,7 @@ export const revalidate = 60;
 
 async function getFeaturedPerfumes(): Promise<Perfume[]> {
   try {
-    const supabase = await createClient();
+    const supabase = await createPublicClient();
     const { data } = await supabase
       .from("perfumes")
       .select("*")
@@ -26,7 +26,7 @@ async function getFeaturedPerfumes(): Promise<Perfume[]> {
 
 async function getScentNotes(): Promise<ScentNote[]> {
   try {
-    const supabase = await createClient();
+    const supabase = await createPublicClient();
     const { data } = await supabase
       .from("scent_notes")
       .select("*")

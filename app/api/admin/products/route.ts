@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/require-admin";
 
@@ -69,11 +70,15 @@ export async function POST(request: Request) {
           console.error("Product insert error:", e2);
           return NextResponse.json({ error: "Failed to create product" }, { status: 500 });
         }
+        revalidatePath("/");
+        revalidatePath("/shop");
         return NextResponse.json({ data: d2 });
       }
       console.error("Product insert error:", error);
       return NextResponse.json({ error: "Failed to create product" }, { status: 500 });
     }
+    revalidatePath("/");
+    revalidatePath("/shop");
     return NextResponse.json({ data });
   } catch (err) {
     console.error("Product POST error:", err);
@@ -167,11 +172,15 @@ export async function PUT(request: Request) {
           console.error("Product update error:", e2);
           return NextResponse.json({ error: "Failed to update product" }, { status: 500 });
         }
+        revalidatePath("/");
+        revalidatePath("/shop");
         return NextResponse.json({ data: d2 });
       }
       console.error("Product update error:", error);
       return NextResponse.json({ error: "Failed to update product" }, { status: 500 });
     }
+    revalidatePath("/");
+    revalidatePath("/shop");
     return NextResponse.json({ data });
   } catch (err) {
     console.error("Product PUT error:", err);
@@ -203,6 +212,8 @@ export async function DELETE(request: Request) {
       console.error("Product delete error:", error);
       return NextResponse.json({ error: "Failed to delete product" }, { status: 500 });
     }
+    revalidatePath("/");
+    revalidatePath("/shop");
     return NextResponse.json({ data });
   } catch (err) {
     console.error("Product DELETE error:", err);

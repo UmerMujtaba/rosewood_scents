@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import { ProductCard } from "@/components/product-card";
 import type { Category, Perfume } from "@/lib/types";
 
@@ -6,7 +6,7 @@ export const revalidate = 60;
 
 async function getData() {
   try {
-    const supabase = await createClient();
+    const supabase = await createPublicClient();
     const [perfumesRes, categoriesRes] = await Promise.all([
       supabase
         .from("perfumes")
