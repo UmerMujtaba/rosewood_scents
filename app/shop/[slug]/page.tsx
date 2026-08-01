@@ -60,9 +60,9 @@ export default async function ProductPage({ params }: Props) {
     notFound();
   }
 
-  const topNotes = perfume.scent_notes.filter((n) => n.category === "top");
-  const midNotes = perfume.scent_notes.filter((n) => n.category === "heart");
-  const baseNotes = perfume.scent_notes.filter((n) => n.category === "base");
+  const topNotes = (perfume.scent_notes ?? []).filter((n: any) => n.category === "top");
+  const midNotes = (perfume.scent_notes ?? []).filter((n: any) => n.category === "heart");
+  const baseNotes = (perfume.scent_notes ?? []).filter((n: any) => n.category === "base");
   const primaryImage = perfume.image_urls?.[0] || perfume.image_url;
 
   return (

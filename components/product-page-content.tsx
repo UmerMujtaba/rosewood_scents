@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { Heart, ShoppingBag, Minus, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useCart } from "@/components/cart-context";
-import type { PerfumeWithDetails } from "@/lib/types";
+import type { PerfumeWithDetails, ScentNote } from "@/lib/types";
 
 interface ProductPageContentProps {
   perfume: PerfumeWithDetails;
-  topNotes: typeof perfume.scent_notes;
-  midNotes: typeof perfume.scent_notes;
-  baseNotes: typeof perfume.scent_notes;
+  topNotes: ScentNote[];
+  midNotes: ScentNote[];
+  baseNotes: ScentNote[];
   primaryImage: string | undefined;
 }
 
@@ -121,7 +121,7 @@ export function ProductPageContent({
               {[["Top", topNotes], ["Heart", midNotes], ["Base", baseNotes]].map(([label, notes]) => (
                 <div key={label as string}>
                   <p className="text-xs text-bark/40 uppercase tracking-wider font-semibold mb-2">{label}</p>
-                  {(notes as typeof topNotes).map((n) => (
+                  {(notes as ScentNote[]).map((n: ScentNote) => (
                     <p key={n.id} className="text-bark/80">{n.name}</p>
                   ))}
                 </div>
