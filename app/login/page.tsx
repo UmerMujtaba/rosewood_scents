@@ -21,9 +21,16 @@ function LoginContent() {
     if (error) {
       setError(error.message);
     } else {
-      const next = searchParams.get("next") ?? "/";
-      const redirectUrl = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-      router.push(redirectUrl);
+      const sb = supabase as any;
+      const { data: profile } = await sb.from("profiles").select("role").eq("id", (await supabase.auth.getUser()).data.user?.id).single();
+
+      if (profile?.role === "admin") {
+        router.push("/admin");
+      } else {
+        const next = searchParams.get("next") ?? "/";
+        const redirectUrl = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+        router.push(redirectUrl);
+      }
       router.refresh();
     }
     setLoading(false);

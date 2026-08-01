@@ -56,9 +56,6 @@ create policy "Admins read all order items" on order_items for select
   using (exists (select 1 from orders o join profiles p on p.id = auth.uid()
                  where o.id = order_items.order_id and p.role = 'admin'));
 
-create policy "Admins read all profiles" on profiles for select
-  using (exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'));
-
 -- =============================================
 -- SECURITY FIX 3: prevent role self-assignment
 -- =============================================
