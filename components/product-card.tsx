@@ -5,7 +5,7 @@ import { Heart, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart-context";
 import { formatPrice } from "@/lib/utils";
 import type { Perfume } from "@/lib/types";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface ProductCardProps {
   perfume: Perfume;
@@ -17,11 +17,16 @@ export function ProductCard({ perfume, isFavorited, onToggleFavorite }: ProductC
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
 
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(false), 1500);
+    return () => clearTimeout(timer);
+  }, [added]);
+
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     addItem(perfume);
     setAdded(true);
-    setTimeout(() => setAdded(false), 1500);
   };
 
   return (
