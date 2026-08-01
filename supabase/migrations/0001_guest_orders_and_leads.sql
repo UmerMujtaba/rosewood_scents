@@ -81,11 +81,11 @@ create trigger profiles_no_role_escalation before update on profiles
 -- DATA INTEGRITY: constraints
 -- =============================================
 
-alter table order_items add constraint if not exists order_items_qty_positive check (quantity > 0);
-alter table order_items add constraint if not exists order_items_price_nonneg check (unit_price >= 0);
-alter table orders add constraint if not exists orders_total_nonneg check (total_amount >= 0);
-alter table perfumes add constraint if not exists perfumes_price_nonneg check (price >= 0);
-alter table perfumes add constraint if not exists perfumes_stock_nonneg check (stock_quantity >= 0);
+alter table order_items add constraint order_items_qty_positive check (quantity > 0);
+alter table order_items add constraint order_items_price_nonneg check (unit_price >= 0);
+alter table orders add constraint orders_total_nonneg check (total_amount >= 0);
+alter table perfumes add constraint perfumes_price_nonneg check (price >= 0);
+alter table perfumes add constraint perfumes_stock_nonneg check (stock_quantity >= 0);
 
 -- =============================================
 -- DATA INTEGRITY: indexes (eliminates N+1 and correlated subquery slowness)
