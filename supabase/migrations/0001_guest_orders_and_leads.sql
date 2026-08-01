@@ -46,17 +46,17 @@ drop policy if exists "Service role manage order items" on order_items;
 -- SECURITY FIX 2: add the admin-scoped policies the app actually needs
 -- =============================================
 
-create policy if not exists "Admins read all orders" on orders for select
+create policy "Admins read all orders" on orders for select
   using (exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'));
 
-create policy if not exists "Admins update orders" on orders for update
+create policy "Admins update orders" on orders for update
   using (exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'));
 
-create policy if not exists "Admins read all order items" on order_items for select
+create policy "Admins read all order items" on order_items for select
   using (exists (select 1 from orders o join profiles p on p.id = auth.uid()
                  where o.id = order_items.order_id and p.role = 'admin'));
 
-create policy if not exists "Admins read all profiles" on profiles for select
+create policy "Admins read all profiles" on profiles for select
   using (exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'));
 
 -- =============================================
