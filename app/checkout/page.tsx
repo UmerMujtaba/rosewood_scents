@@ -1,7 +1,7 @@
 "use client";
 import { useCart } from "@/components/cart-context";
 import { formatPrice } from "@/lib/utils";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,8 +13,63 @@ export default function CheckoutPage() {
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
-    fullName: "", email: "", address: "", city: "", country: "US",
+    fullName: "", email: "", address: "", city: "", country: "US", phone: "",
   });
+  const sessionIdRef = useRef<string>("");
+  const abandonedCheckoutTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = localStorage.getItem("rosewood_sid");
+    if (stored) {
+      sessionIdRef.current = stored;
+    } else {
+      const newId = crypto.randomUUID();
+      localStorage.setItem("rosewood_sid", newId);
+      sessionIdRef.current = newId;
+    }
+  }, []);
+
+  const captureAbandonedCheckout = async () => {
+    if (!sessionIdRef.current || items.length === 0 || !form.email || !form.phone) return;
+    try {
+      await fetch("/api/abandoned-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: sessionIdRef.current,
+          customerName: form.fullName || undefined,
+          customerEmail: form.email,
+          customerPhone: form.phone,
+          cart: items.map((i) => ({
+            perfume_id: i.perfume_id,
+            name: i.perfume.name,
+            quantity: i.quantity,
+            unit_price: i.perfume.price,
+          })),
+          cartTotal: totalPrice,
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to capture abandoned checkout:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (abandonedCheckoutTimeoutRef.current) {
+      clearTimeout(abandonedCheckoutTimeoutRef.current);
+    }
+    if (form.email || form.phone) {
+      abandonedCheckoutTimeoutRef.current = setTimeout(() => {
+        captureAbandonedCheckout();
+      }, 1500);
+    }
+    return () => {
+      if (abandonedCheckoutTimeoutRef.current) {
+        clearTimeout(abandonedCheckoutTimeoutRef.current);
+      }
+    };
+  }, [form.email, form.phone, items, totalPrice, form.fullName]);
 
   if (items.length === 0) {
     return (
@@ -30,26 +85,35 @@ export default function CheckoutPage() {
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push("/login"); return; }
 
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: items.map((i) => ({ id: i.perfume_id, name: i.perfume.name, price: i.perfume.price, quantity: i.quantity })),
-          shipping: form,
-          userId: user.id,
-          totalAmount: totalPrice,
+          contact: {
+            name: form.fullName,
+            email: form.email,
+            phone: form.phone,
+          },
+          address: {
+            street: form.address,
+            city: form.city,
+            country: form.country,
+          },
+          sessionId: sessionIdRef.current,
         }),
       });
 
       const data = await res.json();
       if (data.url) {
         clearCart();
+        localStorage.removeItem("rosewood_sid");
         window.location.href = data.url;
       } else if (data.orderId) {
         clearCart();
-        router.push(`/order-confirmation?id=${data.orderId}`);
+        localStorage.removeItem("rosewood_sid");
+        router.push(`/order-confirmation?token=${data.token}`);
       }
     } catch (err) {
       console.error(err);
@@ -63,10 +127,11 @@ export default function CheckoutPage() {
       <h1 className="font-serif text-3xl font-bold text-bark mb-10">Checkout</h1>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
         <form onSubmit={handleSubmit} className="space-y-5">
-          <h2 className="font-serif text-xl font-semibold text-bark">Shipping Information</h2>
+          <h2 className="font-serif text-xl font-semibold text-bark">Contact & Shipping Information</h2>
           {[
             { label: "Full Name", key: "fullName", type: "text" },
             { label: "Email", key: "email", type: "email" },
+            { label: "Phone", key: "phone", type: "tel" },
             { label: "Address", key: "address", type: "text" },
             { label: "City", key: "city", type: "text" },
           ].map(({ label, key, type }) => (
