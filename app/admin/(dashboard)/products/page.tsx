@@ -1,10 +1,11 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import Image from "next/image";
 import { formatPrice } from "@/lib/utils";
 import type { Perfume } from "@/lib/types";
-import { useProducts } from "@/hooks/useProducts";
+import { createProductAction, updateProductAction, deleteProductAction, getProductsAction } from "./actions";
 import { Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface ProductFormState {
   name: string;
@@ -18,8 +19,10 @@ interface ProductFormState {
 }
 
 export default function ProductsPage() {
-  const { query: productsQuery, create: createProductMut, update: updateProductMut, remove: removeProductMut } = useProducts();
-  const products = (productsQuery.data ?? []) as Perfume[];
+  const router = useRouter();
+  const [products, setProducts] = useState<Perfume[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Perfume | null>(null);
   const [productForm, setProductForm] = useState<ProductFormState>({
     name: "",
@@ -35,6 +38,23 @@ export default function ProductsPage() {
   const [uploadingImages, setUploadingImages] = useState(false);
   const [productMessage, setProductMessage] = useState<string | null>(null);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
+
+  const loadProducts = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getProductsAction();
+      setProducts(data);
+    } catch (err: any) {
+      setError(err?.message ?? String(err));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
 
   const resetProductForm = () => {
     setEditingProduct(null);
@@ -65,7 +85,12 @@ export default function ProductsPage() {
       description: product.description ?? "",
       price: product.price,
       image_url: product.image_url ?? "",
-      imageUrls: product.image_urls && product.image_urls.length > 0 ? product.image_urls : product.image_url ? [product.image_url] : [],
+      imageUrls:
+        product.image_urls && product.image_urls.length > 0
+          ? product.image_urls
+          : product.image_url
+            ? [product.image_url]
+            : [],
       stock_quantity: product.stock_quantity,
       is_featured: product.is_featured,
     });
@@ -97,8 +122,8 @@ export default function ProductsPage() {
       });
 
       if (!response.ok) {
-        const error = await response.text();
-        setProductMessage(error || "Image upload failed.");
+        const responseText = await response.text();
+        setProductMessage(responseText || "Image upload failed.");
         return;
       }
 
@@ -128,9 +153,10 @@ export default function ProductsPage() {
     }
 
     setSavingProduct(true);
-    const imageUrls = productForm.imageUrls.length > 0
-      ? productForm.imageUrls
-      : (editingProduct as any)?.image_urls ?? (productForm.image_url ? [productForm.image_url] : []);
+    const imageUrls =
+      productForm.imageUrls.length > 0
+        ? productForm.imageUrls
+        : (editingProduct as any)?.image_urls ?? (productForm.image_url ? [productForm.image_url] : []);
 
     const payload = {
       name: productForm.name,
@@ -145,15 +171,25 @@ export default function ProductsPage() {
 
     try {
       if (editingProduct) {
-        await updateProductMut.mutateAsync({ id: editingProduct.id, payload });
+        await updateProductAction(editingProduct.id, payload);
         setProductMessage("Product updated successfully.");
       } else {
-        await createProductMut.mutateAsync(payload as any);
+        await createProductAction(payload);
         setProductMessage("Product created successfully.");
-        setProductForm({ name: "", slug: "", description: "", price: 0, image_url: "", imageUrls: [], stock_quantity: 0, is_featured: false });
+        setProductForm({
+          name: "",
+          slug: "",
+          description: "",
+          price: 0,
+          image_url: "",
+          imageUrls: [],
+          stock_quantity: 0,
+          is_featured: false,
+        });
       }
       setEditingProduct(null);
       setIsProductFormOpen(false);
+      await loadProducts();
     } catch (err: any) {
       setProductMessage(err?.message ?? String(err));
     }
@@ -165,8 +201,9 @@ export default function ProductsPage() {
     if (!confirm("Delete this product? This action cannot be undone.")) return;
     setProductMessage(null);
     try {
-      await removeProductMut.mutateAsync(id);
+      await deleteProductAction(id);
       setProductMessage("Product deleted.");
+      await loadProducts();
     } catch (err: any) {
       setProductMessage(err?.message ?? String(err));
     }
@@ -186,19 +223,35 @@ export default function ProductsPage() {
           <h2 className="font-serif text-2xl font-bold text-white">Inventory</h2>
           <p className="text-sm text-gray-300">Manage catalog items, stock levels, and pricing.</p>
         </div>
-        <button onClick={openNewProduct} className="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors inline-flex items-center justify-center">
+        <button
+          onClick={openNewProduct}
+          className="bg-cyan-600 hover:bg-cyan-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors inline-flex items-center justify-center"
+        >
           Add Product
         </button>
       </div>
+
+      {error && (
+        <div className="bg-red-900/20 border border-red-700 rounded-lg p-4 text-red-400">
+          <p className="text-sm">Error loading products: {error}</p>
+        </div>
+      )}
 
       {isProductFormOpen && (
         <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
           <div className="flex items-start justify-between gap-4 mb-6">
             <div>
-              <h3 className="font-serif text-xl font-semibold text-white">{editingProduct ? "Edit Product" : "Create Product"}</h3>
+              <h3 className="font-serif text-xl font-semibold text-white">
+                {editingProduct ? "Edit Product" : "Create Product"}
+              </h3>
               <p className="text-sm text-gray-400">Changes save directly to Supabase.</p>
             </div>
-            <button onClick={resetProductForm} className="text-sm text-gray-400 hover:text-gray-200 transition-colors">Cancel</button>
+            <button
+              onClick={resetProductForm}
+              className="text-sm text-gray-400 hover:text-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -266,8 +319,17 @@ export default function ProductsPage() {
             {productForm.imageUrls.length > 0 && (
               <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {productForm.imageUrls.map((url, index) => (
-                  <div key={`${url}-${index}`} className="relative rounded-xl overflow-hidden bg-gray-700 border border-gray-600">
-                    <Image src={url} alt={`Image ${index + 1}`} width={400} height={400} className="object-cover h-32 w-full" />
+                  <div
+                    key={`${url}-${index}`}
+                    className="relative rounded-xl overflow-hidden bg-gray-700 border border-gray-600"
+                  >
+                    <Image
+                      src={url}
+                      alt={`Image ${index + 1}`}
+                      width={400}
+                      height={400}
+                      className="object-cover h-32 w-full"
+                    />
                     <button
                       onClick={() => removeProductImage(index)}
                       type="button"
@@ -292,7 +354,15 @@ export default function ProductsPage() {
             </label>
           </div>
 
-          {productMessage && <p className={`mt-4 text-sm ${messageColor.includes("red") ? "text-red-400" : "text-green-400"}`}>{productMessage}</p>}
+          {productMessage && (
+            <p
+              className={`mt-4 text-sm ${
+                messageColor.includes("red") ? "text-red-400" : "text-green-400"
+              }`}
+            >
+              {productMessage}
+            </p>
+          )}
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <button
@@ -318,12 +388,14 @@ export default function ProductsPage() {
           <thead className="bg-gray-800 text-gray-300 text-xs uppercase tracking-wider border-b border-gray-700">
             <tr>
               {["Product", "Price", "Stock", "Featured", "Action"].map(h => (
-                <th key={h} className="px-4 py-3 text-left">{h}</th>
+                <th key={h} className="px-4 py-3 text-left">
+                  {h}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-700">
-            {productsQuery.isLoading && (
+            {isLoading && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-gray-400">
                   <div className="flex items-center justify-center">
@@ -332,7 +404,7 @@ export default function ProductsPage() {
                 </td>
               </tr>
             )}
-            {products.length === 0 && !productsQuery.isLoading && (
+            {products.length === 0 && !isLoading && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-gray-400">
                   No products yet. Create your first one above.
@@ -350,7 +422,9 @@ export default function ProductsPage() {
                 </td>
                 <td className="px-4 py-3">
                   {p.is_featured ? (
-                    <span className="text-xs bg-cyan-900/40 text-cyan-400 px-2 py-0.5 rounded-full">Featured</span>
+                    <span className="text-xs bg-cyan-900/40 text-cyan-400 px-2 py-0.5 rounded-full">
+                      Featured
+                    </span>
                   ) : (
                     <span className="text-gray-500">—</span>
                   )}
