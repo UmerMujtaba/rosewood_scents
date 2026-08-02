@@ -29,9 +29,9 @@ export interface Database {
         };
       };
       scent_notes: {
-        Row: { id: number; name: string; category: "top" | "heart" | "base" };
-        Insert: { name: string; category: "top" | "heart" | "base" };
-        Update: { name?: string; category?: "top" | "heart" | "base" };
+        Row: { id: number; name: string; note_type: "top" | "middle" | "base" };
+        Insert: { name: string; note_type: "top" | "middle" | "base" };
+        Update: { name?: string; note_type?: "top" | "middle" | "base" };
       };
       perfume_categories: {
         Row: { perfume_id: number; category_id: number };

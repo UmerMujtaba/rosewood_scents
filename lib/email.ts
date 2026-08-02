@@ -42,7 +42,7 @@ function getTransporter() {
 }
 
 interface OrderItem {
-  name: string;
+  product_name: string;
   quantity: number;
   unit_price: number;
 }
@@ -71,7 +71,7 @@ export async function sendOwnerOrderNotification(
     .map(
       (item) =>
         `<tr>
-          <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.name)}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.product_name)}</td>
           <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">×${item.quantity}</td>
           <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${(item.unit_price * item.quantity).toFixed(2)}</td>
         </tr>`
@@ -151,7 +151,7 @@ ${order.shipping_address}
 ${order.shipping_city}, ${order.shipping_country}
 
 Items:
-${items.map((item) => `- ${item.name} ×${item.quantity} = $${(item.unit_price * item.quantity).toFixed(2)}`).join("\n")}
+${items.map((item) => `- ${item.product_name} ×${item.quantity} = $${(item.unit_price * item.quantity).toFixed(2)}`).join("\n")}
 
 Total: $${order.total_amount.toFixed(2)}
 
@@ -168,6 +168,211 @@ Order placed: ${new Date(order.created_at || "").toLocaleString()}
     });
   } catch (err) {
     console.error("Failed to send order notification email:", err);
+  }
+}
+
+export async function sendCustomerOrderPlaced(
+  order: Order,
+  items: OrderItem[]
+): Promise<void> {
+  const transporter = getTransporter();
+  if (!transporter) {
+    console.log(
+      "SMTP not configured; skipping customer order-placed email for order",
+      order.id
+    );
+    return;
+  }
+
+  if (!order.customer_email) {
+    console.log("No customer email for order", order.id, "; skipping");
+    return;
+  }
+
+  const itemsHtml = items
+    .map(
+      (item) =>
+        `<tr>
+          <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.product_name)}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">×${item.quantity}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${(item.unit_price * item.quantity).toFixed(2)}</td>
+        </tr>`
+    )
+    .join("");
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #333; }
+    .container { max-width: 600px; margin: 0 auto; }
+    .header { background: #8B6F47; color: white; padding: 20px; border-radius: 8px 8px 0 0; }
+    .content { padding: 20px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; padding: 12px; background: #f5f5f5; font-weight: 600; }
+    .total { font-weight: 600; font-size: 18px; padding-top: 12px; }
+    .next-steps { background: #f9f9f9; padding: 16px; border-left: 4px solid #8B6F47; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 style="margin: 0; font-size: 24px;">Order #${order.id} Confirmed</h1>
+    </div>
+    <div class="content">
+      <p>Thank you for your order! We've received it and are reviewing the details.</p>
+
+      <h3>Order Summary</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th style="text-align: right;">Qty</th>
+            <th style="text-align: right;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemsHtml}
+        </tbody>
+      </table>
+
+      <p style="text-align: right; margin-top: 16px;" class="total">
+        Total: $${order.total_amount.toFixed(2)}
+      </p>
+
+      <h3>Shipping Address</h3>
+      <p>
+        ${escapeHtml(order.shipping_name || "")}<br>
+        ${escapeHtml(order.shipping_address || "")}<br>
+        ${escapeHtml(order.shipping_city || "")}, ${escapeHtml(order.shipping_country || "")}
+      </p>
+
+      <div class="next-steps">
+        <p style="margin: 0;"><strong>Next Steps</strong></p>
+        <p style="margin: 8px 0 0 0; color: #666; font-size: 14px;">
+          Our team will review your order and confirm the details. You'll receive another email once your order is confirmed. If you have any questions, feel free to reach out.
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+  `;
+
+  const text = `
+Order #${order.id} Confirmed
+
+Thank you for your order! We've received it and are reviewing the details.
+
+Order Summary:
+${items.map((item) => `- ${item.product_name} ×${item.quantity} = $${(item.unit_price * item.quantity).toFixed(2)}`).join("\n")}
+
+Total: $${order.total_amount.toFixed(2)}
+
+Shipping Address:
+${order.shipping_name}
+${order.shipping_address}
+${order.shipping_city}, ${order.shipping_country}
+
+Next Steps:
+Our team will review your order and confirm the details. You'll receive another email once your order is confirmed. If you have any questions, feel free to reach out.
+  `.trim();
+
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || "Rosewood Scents <noreply@rosewoodscents.com>",
+      to: order.customer_email,
+      subject: `Your Rosewood Scents order #${order.id} is confirmed`,
+      text,
+      html,
+    });
+  } catch (err) {
+    console.error("Failed to send order-placed email to customer:", err);
+  }
+}
+
+export async function sendCustomerOrderConfirmed(
+  order: Order
+): Promise<void> {
+  const transporter = getTransporter();
+  if (!transporter) {
+    console.log(
+      "SMTP not configured; skipping customer order-confirmed email for order",
+      order.id
+    );
+    return;
+  }
+
+  if (!order.customer_email) {
+    console.log("No customer email for order", order.id, "; skipping");
+    return;
+  }
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #333; }
+    .container { max-width: 600px; margin: 0 auto; }
+    .header { background: #8B6F47; color: white; padding: 20px; border-radius: 8px 8px 0 0; }
+    .content { padding: 20px; background: #fff; }
+    .highlight { background: #f0f8f0; padding: 16px; border-left: 4px solid #28a745; margin: 20px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 style="margin: 0; font-size: 24px;">Order #${order.id} Confirmed</h1>
+    </div>
+    <div class="content">
+      <div class="highlight">
+        <p style="margin: 0; font-size: 16px; font-weight: 600; color: #28a745;">
+          ✓ Great news — your order has been confirmed!
+        </p>
+      </div>
+
+      <p>Your order is now being prepared for shipment. You'll receive tracking information shortly.</p>
+
+      <h3>Order Details</h3>
+      <p><strong>Order Number:</strong> #${order.id}</p>
+      <p><strong>Total Amount:</strong> $${order.total_amount.toFixed(2)}</p>
+
+      <p style="margin-top: 24px; color: #666; font-size: 14px;">
+        If you have any questions about your order, please don't hesitate to reach out. Thank you for choosing Rosewood Scents!
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+  `;
+
+  const text = `
+Order #${order.id} Confirmed
+
+Great news — your order has been confirmed!
+
+Your order is now being prepared for shipment. You'll receive tracking information shortly.
+
+Order Number: #${order.id}
+Total Amount: $${order.total_amount.toFixed(2)}
+
+If you have any questions about your order, please don't hesitate to reach out. Thank you for choosing Rosewood Scents!
+  `.trim();
+
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || "Rosewood Scents <noreply@rosewoodscents.com>",
+      to: order.customer_email,
+      subject: `Your Rosewood Scents order #${order.id} has been confirmed`,
+      text,
+      html,
+    });
+  } catch (err) {
+    console.error("Failed to send order-confirmed email to customer:", err);
   }
 }
 

@@ -30,7 +30,7 @@ async function getScentNotes(): Promise<ScentNote[]> {
     const { data } = await supabase
       .from("scent_notes")
       .select("*")
-      .order("category", { ascending: true });
+      .order("note_type", { ascending: true });
     return data ?? [];
   } catch {
     return [];
@@ -41,7 +41,7 @@ function ScentNoteCard({ note }: { note: ScentNote }) {
   return (
     <div className="p-6 rounded-xl bg-white border border-rosewood-100 hover:border-rosewood-300 transition-colors text-center">
       <h4 className="font-serif text-lg font-semibold text-bark mb-2">{note.name}</h4>
-      <p className="text-sm text-bark/60 capitalize">{note.category}</p>
+      <p className="text-sm text-bark/60 capitalize">{note.note_type}</p>
     </div>
   );
 }
@@ -71,9 +71,9 @@ export default async function HomePage() {
   ];
 
   const notes = {
-    top: scentNotes.filter((n) => n.category === "top"),
-    heart: scentNotes.filter((n) => n.category === "heart"),
-    base: scentNotes.filter((n) => n.category === "base"),
+    top: scentNotes.filter((n) => n.note_type === "top"),
+    heart: scentNotes.filter((n) => n.note_type === "middle"),
+    base: scentNotes.filter((n) => n.note_type === "base"),
   };
 
   return (

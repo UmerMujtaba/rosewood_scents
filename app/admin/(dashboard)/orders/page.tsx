@@ -68,6 +68,24 @@ export default function OrdersPage() {
     }
   };
 
+  const confirmOrder = async (orderId: number) => {
+    try {
+      const res = await fetch("/api/admin/orders/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+
+      if (res.ok) {
+        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: "processing" } : o));
+      } else {
+        console.error("Failed to confirm order");
+      }
+    } catch (err) {
+      console.error("Confirm order error:", err);
+    }
+  };
+
   const toggleExpandOrder = (orderId: number) => {
     const newExpanded = new Set(expandedOrders);
     if (newExpanded.has(orderId)) {
@@ -128,16 +146,22 @@ export default function OrdersPage() {
                       <td className="px-4 py-3">
                         <div className="text-white font-medium">{order.customer_name || (order.user_id ? "Account" : "Guest")}</div>
                         {order.customer_email && (
-                          <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+                          <a
+                            href={`mailto:${order.customer_email}`}
+                            className="flex items-center gap-1 text-xs text-gray-400 hover:text-cyan-400 mt-1"
+                          >
                             <Mail className="w-3 h-3" />
                             {order.customer_email}
-                          </div>
+                          </a>
                         )}
                         {order.customer_phone && (
-                          <div className="flex items-center gap-1 text-xs text-gray-400 mt-0.5">
+                          <a
+                            href={`tel:${order.customer_phone}`}
+                            className="flex items-center gap-1 text-xs text-gray-400 hover:text-cyan-400 mt-0.5"
+                          >
                             <Phone className="w-3 h-3" />
                             {order.customer_phone}
-                          </div>
+                          </a>
                         )}
                       </td>
                       <td className="px-4 py-3 font-semibold text-gray-200">{formatPrice(order.total_amount)}</td>
@@ -147,16 +171,25 @@ export default function OrdersPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <select
-                          value={order.status}
-                          onChange={e => updateOrderStatus(order.id, e.target.value)}
-                          className="text-xs border border-gray-600 rounded-lg px-2 py-1 bg-gray-700 text-gray-200 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                          aria-label={`Update status for order #${order.id}`}
-                        >
-                          {["pending", "processing", "shipped", "delivered", "cancelled"].map(s => (
-                            <option key={s} value={s}>{s}</option>
-                          ))}
-                        </select>
+                        {order.status === "pending" ? (
+                          <button
+                            onClick={() => confirmOrder(order.id)}
+                            className="text-xs bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg px-3 py-1 font-semibold transition-colors"
+                          >
+                            Confirm Order
+                          </button>
+                        ) : (
+                          <select
+                            value={order.status}
+                            onChange={e => updateOrderStatus(order.id, e.target.value)}
+                            className="text-xs border border-gray-600 rounded-lg px-2 py-1 bg-gray-700 text-gray-200 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                            aria-label={`Update status for order #${order.id}`}
+                          >
+                            {["processing", "shipped", "delivered", "cancelled"].map(s => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                        )}
                       </td>
                     </tr>
                     {isExpanded && (

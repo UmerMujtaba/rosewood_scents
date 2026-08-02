@@ -50,7 +50,7 @@ Images upload via `app/api/upload-images/route.ts`, which lazily creates the pub
 
 The cart is **client-only** — `components/cart-context.tsx` persists to `localStorage` under `rosewood_cart`. The `cart_items` table exists in the schema but is not used by the app.
 
-`app/api/checkout/route.ts` always writes the `orders` + `order_items` rows first, then optionally creates a Stripe Checkout session **only if `STRIPE_SECRET_KEY` is set**. With Stripe it returns `{ url }` to redirect to; without it, `{ orderId }` for direct confirmation. Stripe failures are logged and fall through to the no-Stripe path — the order is already persisted either way. There is no Stripe webhook handler, so order status is never advanced from `pending` by payment.
+`app/api/checkout/route.ts` creates an order directly without payment processing — `orders` + `order_items` rows, compute total server-side, send two emails (one to owner, one to customer), and return `{ orderId, token }` for direct confirmation at `/order-confirmation?token=...`. The owner is notified immediately and can fulfill manually (bank transfer / COD / WhatsApp confirmation); the customer receives a confirmation email at checkout and another when the admin confirms the order (transitions to `processing`). Order status is set by the admin dashboard, never by an external payment system.
 
 ### Database
 

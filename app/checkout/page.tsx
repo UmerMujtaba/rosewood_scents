@@ -106,11 +106,7 @@ export default function CheckoutPage() {
       });
 
       const data = await res.json();
-      if (data.url) {
-        clearCart();
-        localStorage.removeItem("rosewood_sid");
-        window.location.href = data.url;
-      } else if (data.orderId) {
+      if (data.orderId) {
         clearCart();
         localStorage.removeItem("rosewood_sid");
         router.push(`/order-confirmation?token=${data.token}`);

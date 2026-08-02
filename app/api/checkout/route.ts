@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { sendOwnerOrderNotification } from "@/lib/email";
+import { sendOwnerOrderNotification, sendCustomerOrderPlaced } from "@/lib/email";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 
 interface CheckoutItem {
@@ -126,60 +126,33 @@ export async function POST(request: Request) {
 
     // Decrement stock (non-critical, log failures)
     for (const item of checkoutBody.items) {
-      await supabase.rpc("decrement_stock", {
-        product_id: item.id,
-        amount: item.quantity,
-      }).catch((err) => console.error(`Stock decrement failed for ${item.id}:`, err));
+      try {
+        await supabase.rpc("decrement_stock", {
+          product_id: item.id,
+          amount: item.quantity,
+        });
+      } catch (err) {
+        console.error(`Stock decrement failed for ${item.id}:`, err);
+      }
     }
 
     // Mark abandoned checkout as recovered
     if (checkoutBody.sessionId) {
-      await supabase
-        .from("abandoned_checkouts")
-        .update({ status: "recovered" })
-        .eq("session_id", checkoutBody.sessionId)
-        .catch((err) => console.error("Failed to mark checkout recovered:", err));
-    }
-
-    // Send email notification
-    await sendOwnerOrderNotification(order, orderItems);
-
-    // Try Stripe
-    const stripeKey = process.env.STRIPE_SECRET_KEY;
-    if (stripeKey) {
       try {
-        const Stripe = (await import("stripe")).default;
-        const stripe = new Stripe(stripeKey, { apiVersion: "2026-05-27.dahlia" as any });
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-
-        const session = await stripe.checkout.sessions.create({
-          payment_method_types: ["card"],
-          mode: "payment",
-          line_items: orderItems.map((item) => ({
-            price_data: {
-              currency: "pkr",
-              product_data: { name: item.product_name },
-              unit_amount: Math.round(item.unit_price * 100),
-            },
-            quantity: item.quantity,
-          })),
-          success_url: `${appUrl}/order-confirmation?token=${order.public_token}`,
-          cancel_url: `${appUrl}/checkout`,
-          metadata: { orderId: String(order.id) },
-        });
-
         await supabase
-          .from("orders")
-          .update({ stripe_session_id: session.id })
-          .eq("id", order.id);
-
-        return NextResponse.json({ url: session.url });
+          .from("abandoned_checkouts")
+          .update({ status: "recovered" })
+          .eq("session_id", checkoutBody.sessionId);
       } catch (err) {
-        console.error("Stripe error:", err);
+        console.error("Failed to mark checkout recovered:", err);
       }
     }
 
-    return NextResponse.json({ token: order.public_token });
+    // Send email notifications
+    await sendOwnerOrderNotification(order, orderItems);
+    await sendCustomerOrderPlaced(order, orderItems);
+
+    return NextResponse.json({ orderId: order.id, token: order.public_token });
   } catch (err) {
     console.error("Checkout error:", err);
     return NextResponse.json({ error: "Checkout failed" }, { status: 500 });
