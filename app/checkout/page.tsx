@@ -106,13 +106,22 @@ export default function CheckoutPage() {
       });
 
       const data = await res.json();
+      console.log("Checkout response:", data);
+
+      if (data.error) {
+        console.error("Checkout error:", data.error);
+        return;
+      }
+
       if (data.orderId) {
         clearCart();
         localStorage.removeItem("rosewood_sid");
         router.push(`/order-confirmation?token=${data.token}`);
+      } else {
+        console.error("Invalid checkout response:", data);
       }
     } catch (err) {
-      console.error(err);
+      console.error("Checkout exception:", err);
     } finally {
       setLoading(false);
     }

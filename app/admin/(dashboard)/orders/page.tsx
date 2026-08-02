@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice, formatDate } from "@/lib/utils";
 import type { Order } from "@/lib/types";
@@ -141,7 +142,11 @@ export default function OrdersPage() {
                           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </button>
                       </td>
-                      <td className="px-4 py-3 font-semibold text-white">#{order.id}</td>
+                      <td className="px-4 py-3 font-semibold">
+                        <Link href={`/admin/orders/${order.id}`} className="text-cyan-400 hover:text-cyan-300 transition-colors">
+                          #{order.id}
+                        </Link>
+                      </td>
                       <td className="px-4 py-3 text-gray-300">{formatDate(order.created_at)}</td>
                       <td className="px-4 py-3">
                         <div className="text-white font-medium">{order.customer_name || (order.user_id ? "Account" : "Guest")}</div>

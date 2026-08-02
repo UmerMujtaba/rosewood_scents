@@ -148,9 +148,13 @@ export async function POST(request: Request) {
       }
     }
 
-    // Send email notifications
-    await sendOwnerOrderNotification(order, orderItems);
-    await sendCustomerOrderPlaced(order, orderItems);
+    // Send email notifications (non-blocking)
+    sendOwnerOrderNotification(order, orderItems).catch(err =>
+      console.error("Background: owner notification failed:", err)
+    );
+    sendCustomerOrderPlaced(order, orderItems).catch(err =>
+      console.error("Background: customer placed-email failed:", err)
+    );
 
     return NextResponse.json({ orderId: order.id, token: order.public_token });
   } catch (err) {

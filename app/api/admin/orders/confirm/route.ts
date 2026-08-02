@@ -41,8 +41,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
     }
 
-    // Send customer confirmation email
-    await sendCustomerOrderConfirmed(order);
+    // Send customer confirmation email (non-blocking)
+    sendCustomerOrderConfirmed(order).catch(err =>
+      console.error("Background: customer confirmed-email failed:", err)
+    );
 
     return NextResponse.json({ success: true });
   } catch (err) {

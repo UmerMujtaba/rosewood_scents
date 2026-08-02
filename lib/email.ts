@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import type { Order } from "@/lib/types";
+import { formatPrice } from "@/lib/utils";
 
 interface EmailConfig {
   host?: string;
@@ -73,7 +74,7 @@ export async function sendOwnerOrderNotification(
         `<tr>
           <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.product_name)}</td>
           <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">×${item.quantity}</td>
-          <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${(item.unit_price * item.quantity).toFixed(2)}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${formatPrice(item.unit_price * item.quantity)}</td>
         </tr>`
     )
     .join("");
@@ -127,7 +128,7 @@ export async function sendOwnerOrderNotification(
       </table>
 
       <p style="text-align: right; margin-top: 16px;" class="total">
-        Total: $${order.total_amount.toFixed(2)}
+        Total: ${formatPrice(order.total_amount)}
       </p>
 
       <p style="margin-top: 24px; color: #666; font-size: 12px;">
@@ -151,9 +152,9 @@ ${order.shipping_address}
 ${order.shipping_city}, ${order.shipping_country}
 
 Items:
-${items.map((item) => `- ${item.product_name} ×${item.quantity} = $${(item.unit_price * item.quantity).toFixed(2)}`).join("\n")}
+${items.map((item) => `- ${item.product_name} ×${item.quantity} = ${formatPrice(item.unit_price * item.quantity)}`).join("\n")}
 
-Total: $${order.total_amount.toFixed(2)}
+Total: ${formatPrice(order.total_amount)}
 
 Order placed: ${new Date(order.created_at || "").toLocaleString()}
   `.trim();
@@ -162,7 +163,7 @@ Order placed: ${new Date(order.created_at || "").toLocaleString()}
     await transporter.sendMail({
       from: process.env.SMTP_FROM || "Rosewood Scents <noreply@rosewoodscents.com>",
       to: ownerEmail,
-      subject: `New order #${order.id} — ${customerName} — $${order.total_amount.toFixed(2)}`,
+      subject: `New order #${order.id} — ${customerName} — ${formatPrice(order.total_amount)}`,
       text,
       html,
     });
@@ -195,7 +196,7 @@ export async function sendCustomerOrderPlaced(
         `<tr>
           <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.product_name)}</td>
           <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">×${item.quantity}</td>
-          <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${(item.unit_price * item.quantity).toFixed(2)}</td>
+          <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${formatPrice(item.unit_price * item.quantity)}</td>
         </tr>`
     )
     .join("");
@@ -239,7 +240,7 @@ export async function sendCustomerOrderPlaced(
       </table>
 
       <p style="text-align: right; margin-top: 16px;" class="total">
-        Total: $${order.total_amount.toFixed(2)}
+        Total: ${formatPrice(order.total_amount)}
       </p>
 
       <h3>Shipping Address</h3>
@@ -267,9 +268,9 @@ Order #${order.id} Confirmed
 Thank you for your order! We've received it and are reviewing the details.
 
 Order Summary:
-${items.map((item) => `- ${item.product_name} ×${item.quantity} = $${(item.unit_price * item.quantity).toFixed(2)}`).join("\n")}
+${items.map((item) => `- ${item.product_name} ×${item.quantity} = ${formatPrice(item.unit_price * item.quantity)}`).join("\n")}
 
-Total: $${order.total_amount.toFixed(2)}
+Total: ${formatPrice(order.total_amount)}
 
 Shipping Address:
 ${order.shipping_name}
