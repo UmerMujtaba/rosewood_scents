@@ -2,18 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --font-inter: 'Inter', system-ui, sans-serif;
-  --font-playfair: 'Playfair Display', Georgia, serif;
-}
-
 @layer base {
-  html { scroll-behavior: smooth; }
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
   body {
     @apply bg-cream text-bark antialiased;
     font-family: var(--font-inter);
   }
   h1, h2, h3 { font-family: var(--font-playfair); }
+
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-rosewood-600;
+  }
 }
 
 @layer components {

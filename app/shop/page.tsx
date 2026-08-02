@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/server";
 import { ProductCard } from "@/components/product-card";
 import type { Category, Perfume } from "@/lib/types";
 
@@ -6,13 +6,16 @@ export const revalidate = 60;
 
 async function getData() {
   try {
-    const supabase = await createClient();
-      const [perfumesRes, categoriesRes] = await Promise.all([
-      supabase.from("perfumes").select("id,name,slug,description,price,image_url,stock_quantity,is_featured,created_at").order("name"),
+    const supabase = await createPublicClient();
+    const [perfumesRes, categoriesRes] = await Promise.all([
+      supabase
+        .from("perfumes")
+        .select("id,name,slug,description,price,image_url,stock_quantity,is_featured,created_at,perfume_categories(categories(id,slug))")
+        .order("name"),
       supabase.from("categories").select("*").order("name"),
     ]);
     return {
-      perfumes: (perfumesRes.data ?? []) as Perfume[],
+      perfumes: (perfumesRes.data ?? []) as any[],
       categories: (categoriesRes.data ?? []) as Category[],
     };
   } catch {
@@ -29,6 +32,14 @@ export default async function ShopPage({ searchParams }: PageProps) {
   const { perfumes, categories } = await getData();
 
   let filtered = perfumes;
+
+  if (category) {
+    filtered = filtered.filter((p) => {
+      const categoryIds = (p.perfume_categories as any[])?.map((pc) => pc.categories?.slug) ?? [];
+      return categoryIds.includes(category);
+    });
+  }
+
   if (q) {
     const lower = q.toLowerCase();
     filtered = filtered.filter(

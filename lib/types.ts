@@ -55,13 +55,15 @@ export interface Database {
       };
       orders: {
         Row: {
-          id: number; user_id: string; status: string; total_amount: number;
+          id: number; user_id: string | null; status: string; total_amount: number;
+          customer_name: string | null; customer_email: string | null; customer_phone: string | null;
           shipping_name: string | null; shipping_address: string | null;
           shipping_city: string | null; shipping_country: string | null;
-          stripe_session_id: string | null; created_at: string;
+          public_token: string; stripe_session_id: string | null; created_at: string;
         };
         Insert: {
-          user_id: string; status?: string; total_amount: number;
+          user_id?: string | null; status?: string; total_amount: number;
+          customer_name?: string | null; customer_email?: string | null; customer_phone?: string | null;
           shipping_name?: string | null; shipping_address?: string | null;
           shipping_city?: string | null; shipping_country?: string | null;
           stripe_session_id?: string | null;
@@ -69,9 +71,14 @@ export interface Database {
         Update: { status?: string };
       };
       order_items: {
-        Row: { id: number; order_id: number; perfume_id: number; quantity: number; unit_price: number };
-        Insert: { order_id: number; perfume_id: number; quantity: number; unit_price: number };
+        Row: { id: number; order_id: number; perfume_id: number; product_name: string | null; quantity: number; unit_price: number };
+        Insert: { order_id: number; perfume_id: number; quantity: number; unit_price: number; product_name?: string | null };
         Update: Record<string, never>;
+      };
+      abandoned_checkouts: {
+        Row: { id: string; session_id: string; customer_name: string | null; customer_email: string | null; customer_phone: string | null; cart: Json; cart_total: number; status: string; created_at: string; updated_at: string };
+        Insert: { session_id: string; customer_name?: string | null; customer_email?: string | null; customer_phone?: string | null; cart: Json; cart_total: number; status?: string };
+        Update: { status?: string; customer_name?: string | null; customer_email?: string | null; customer_phone?: string | null };
       };
     };
   };
@@ -103,3 +110,5 @@ export interface LocalCartItem {
   quantity: number;
   perfume: Perfume;
 }
+
+export type AbandonedCheckout = Database["public"]["Tables"]["abandoned_checkouts"]["Row"];

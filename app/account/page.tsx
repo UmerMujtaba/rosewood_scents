@@ -36,11 +36,13 @@ export default function AccountPage() {
         .from("user_favorites")
         .select("perfume:perfumes(*, perfume_categories(categories(*)), perfume_notes(scent_notes(*)))")
         .eq("user_id", user.id);
-      const favPerfumes = (favsData ?? []).map((f: any) => ({
-        ...f.perfume,
-        categories: (f.perfume?.perfume_categories ?? []).map((pc: any) => pc.categories),
-        scent_notes: (f.perfume?.perfume_notes ?? []).map((pn: any) => pn.scent_notes),
-      }));
+      const favPerfumes = (favsData ?? [])
+        .filter((f: any) => f.perfume)
+        .map((f: any) => ({
+          ...f.perfume,
+          categories: (f.perfume?.perfume_categories ?? []).map((pc: any) => pc.categories).filter(Boolean),
+          scent_notes: (f.perfume?.perfume_notes ?? []).map((pn: any) => pn.scent_notes).filter(Boolean),
+        }));
       setFavorites(favPerfumes);
       setLoading(false);
     }
