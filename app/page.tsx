@@ -134,7 +134,7 @@ export default async function HomePage() {
               {/* Main Hero Image - Perfume Bottle */}
               <div className="absolute top-0 right-0 w-2/3 h-2/3 rounded-3xl overflow-hidden shadow-2xl">
                 <Image
-                  src="https://images.unsplash.com/photo-1595945333044-3f4c6f301d43?w=500&q=80"
+                  src="/lady-with-perfume.jpg"
                   alt="Premium Perfume Bottle"
                   fill
                   className="object-cover"
@@ -173,7 +173,7 @@ export default async function HomePage() {
               {/* Top Right Corner - Small Product Image */}
               <div className="absolute -top-4 -right-4 w-32 h-40 bg-cream rounded-xl overflow-hidden shadow-md border-4 border-white">
                 <Image
-                  src="https://images.unsplash.com/photo-1559056199-641a0ac8b3f7?w=200&q=80"
+                  src="/hero-perfume.jpg"
                   alt="Perfume Luxury"
                   fill
                   className="object-cover"
